@@ -146,10 +146,12 @@ SELECT 账套号 AS AccCode,
        仓库名称 AS WarehouseName,
        存货编码 AS MaterialCode,
        存货名称 AS MaterialName,
-       呆滞数量 AS StagnantQty,
+       isnull(呆滞数量,0)-isnull(需求量,0) AS StagnantQty,
        冻结数量 AS FrozenQty,
        释放数量 AS ReleaseQty
-FROM #AllAccData;
+FROM #AllAccData
+left join [_lrpreport] lrp on #AllAccData.仓库名称=lrp.仓库名称 
+and #AllAccData.存货编码=lrp.存货编码;
 
 DROP TABLE #AllAccData;";
 

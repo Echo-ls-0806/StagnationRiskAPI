@@ -144,7 +144,9 @@ SELECT 账套号 AS AccCode,
        冻结数量 AS FrozenQty,
        释放数量 AS ReleaseQty
 FROM #AllAccData
-WHERE 呆滞数量 > 0;
+left join [_lrpreport] lrp on #AllAccData.仓库名称=lrp.仓库名称 
+and #AllAccData.存货编码=lrp.存货编码;
+WHERE 呆滞数量-isnull(需求量,0) > 0;
 
 DROP TABLE #AllAccData;";
 

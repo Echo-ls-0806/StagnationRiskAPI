@@ -7,8 +7,6 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "StagnationRiskAPI", "Stagna
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "STRK_Event", "STRK_Event\STRK_Event.csproj", "{5C90E2E2-1C9E-4198-91B5-B7F8D7A383EA}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "JYDZL_C_Proxy", "..\原呆滞代码\JYDZL_Dialog\JYDZL_C_Proxy\JYDZL_C_Proxy.csproj", "{DBC43FA6-1DC6-4F0D-B855-0506491D0E2C}"
-EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -23,10 +21,6 @@ Global
 		{5C90E2E2-1C9E-4198-91B5-B7F8D7A383EA}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{5C90E2E2-1C9E-4198-91B5-B7F8D7A383EA}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{5C90E2E2-1C9E-4198-91B5-B7F8D7A383EA}.Release|Any CPU.Build.0 = Release|Any CPU
-		{DBC43FA6-1DC6-4F0D-B855-0506491D0E2C}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
-		{DBC43FA6-1DC6-4F0D-B855-0506491D0E2C}.Debug|Any CPU.Build.0 = Debug|Any CPU
-		{DBC43FA6-1DC6-4F0D-B855-0506491D0E2C}.Release|Any CPU.ActiveCfg = Release|Any CPU
-		{DBC43FA6-1DC6-4F0D-B855-0506491D0E2C}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
