@@ -1,0 +1,1 @@
+import{e as o,ah as t,t as s,q as a}from"./vue-CBQ1N_nm.js";import{_ as r}from"./_plugin-vue_export-helper-DlAUqK2U.js";import"./elementPlus-Dlbf-o1g.js";const c={class:"home-container"},n={__name:"Home",setup(_){const e=t();return o(()=>{e.push("/stagnant-risk")}),(m,p)=>(a(),s("div",c))}},f=r(n,[["__scopeId","data-v-c1e46256"]]);export{f as default};

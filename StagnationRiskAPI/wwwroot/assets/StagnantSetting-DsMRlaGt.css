@@ -1,0 +1,201 @@
+
+.freeze-setting-page[data-v-000c6dd1] { color: #2c3e50;
+}
+
+/* 顶部工具栏 */
+.toolbar[data-v-000c6dd1] {
+  display: flex;
+  justify-content: flex-start;
+  margin-bottom: 12px;
+}
+
+/* 操作按钮组：一行显示，不换行 */
+.action-btn-group[data-v-000c6dd1] {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: nowrap;
+}
+
+/* 统一操作按钮样式（无浮动、无阴影） */
+.action-btn[data-v-000c6dd1] {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  min-width: 44px;
+  height: 30px;
+  border-radius: 8px;
+  color: #fff;
+  font-size: 13px;
+  box-shadow: none !important;
+  border: none;
+  cursor: pointer;
+  transition: opacity .12s ease;
+}
+.action-btn[data-v-000c6dd1]:active,
+.action-btn[data-v-000c6dd1]:focus,
+.action-btn[data-v-000c6dd1]:hover {
+  transform: none !important;
+  box-shadow: none !important;
+  opacity: 0.98;
+}
+
+/* 颜色区分 */
+.action-btn.edit[data-v-000c6dd1] { background: linear-gradient(180deg,#4ea0ff,#2b86ff);
+}
+.action-btn.delete[data-v-000c6dd1] { background: linear-gradient(180deg,#ff7b7b,#f56c6c);
+}
+.action-btn.add[data-v-000c6dd1] { background: linear-gradient(180deg,#67c23a,#57b34a);
+}
+/* 保存与新增统一风格，可单独覆盖颜色 */
+.action-btn.save[data-v-000c6dd1] { background: linear-gradient(180deg,#409eff,#2b86ff);
+}
+
+/* 图标样式 */
+.action-btn el-icon[data-v-000c6dd1],
+.action-btn svg[data-v-000c6dd1],[data-v-000c6dd1] .el-icon {
+  width: 16px;
+  height: 16px;
+  fill: currentColor !important;
+  color: currentColor !important;
+  display: inline-block;
+}
+.action-btn span[data-v-000c6dd1] { color: currentColor; font-weight: 500;
+}
+
+/* 保存按钮容器居中 */
+.save-btn-box[data-v-000c6dd1] {
+  display: flex;
+  justify-content: center;
+  margin-top: 16px;
+}
+
+/* 隐藏 el-input-number 的加减按钮 */
+[data-v-000c6dd1] .el-input-number__decrease,[data-v-000c6dd1] .el-input-number__increase { display: none !important;
+}
+
+/* 根容器占满整个页面 */
+.stagnant-setting-page[data-v-246fe5bc] {
+  padding: 20px;
+  background-color: #fff;
+  min-height: 100vh;
+  height: 100%;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+}
+
+/* 顶部区域固定高度 */
+.top-section[data-v-246fe5bc] {
+  margin-bottom: 20px;
+  padding: 15px;
+  background-color: #f8f9fa;
+  border-radius: 8px;
+  flex-shrink: 0;
+}
+.setting-form[data-v-246fe5bc] {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+}
+
+/* 列表区域占满剩余高度 */
+.account-list-section[data-v-246fe5bc] {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+.account-header[data-v-246fe5bc] {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 10px;
+  font-weight: 600;
+  flex-shrink: 0;
+}
+
+/* 表格容器占满剩余高度 */
+.table-container[data-v-246fe5bc] {
+  flex: 1;
+  overflow: auto;
+}
+
+/* 操作按钮组：保证按钮同行 */
+.table-operation-btn-group[data-v-246fe5bc] {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+}
+.table-operation-btn-group .el-button--text[data-v-246fe5bc] {
+  text-decoration: none;
+}
+
+/* 操作按钮组：一行显示，不换行 */
+.action-btn-group[data-v-246fe5bc] {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: nowrap;
+}
+
+/* 统一操作按钮样式（无浮动、无阴影） */
+.action-btn[data-v-246fe5bc] {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 8px;
+  min-width: 32px;
+  height: 26px;
+  border-radius: 6px;
+  color: #fff;
+  font-size: 12px;
+  box-shadow: none !important;
+  border: none;
+  cursor: pointer;
+  transition: opacity .12s ease;
+}
+.action-btn[data-v-246fe5bc]:active,
+.action-btn[data-v-246fe5bc]:focus,
+.action-btn[data-v-246fe5bc]:hover {
+  transform: none !important;
+  box-shadow: none !important;
+  opacity: 0.98;
+}
+
+/* 颜色区分 */
+.action-btn.edit[data-v-246fe5bc] { background: linear-gradient(180deg,#4ea0ff,#2b86ff);
+}
+.action-btn.delete[data-v-246fe5bc] { background: linear-gradient(180deg,#ff7b7b,#f56c6c);
+}
+.action-btn.add[data-v-246fe5bc] { background: linear-gradient(180deg,#67c23a,#57b34a);
+}
+/* 保存与新增统一风格，可单独覆盖颜色 */
+.action-btn.save[data-v-246fe5bc] { background: linear-gradient(180deg,#409eff,#2b86ff);
+}
+
+/* 图标样式 */
+.action-btn el-icon[data-v-246fe5bc],
+.action-btn svg[data-v-246fe5bc],[data-v-246fe5bc] .el-icon {
+  width: 14px;
+  height: 14px;
+  fill: currentColor !important;
+  color: currentColor !important;
+  display: inline-block;
+}
+.action-btn span[data-v-246fe5bc] { color: currentColor; font-weight: 500; font-size: 12px;
+}
+
+/* 保存按钮容器居中 */
+.save-btn-box[data-v-246fe5bc] {
+  display: flex;
+  justify-content: center;
+  margin-top: 12px;
+}
+/* 全局样式重置 */
+[data-v-246fe5bc] html,[data-v-246fe5bc] body {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+}

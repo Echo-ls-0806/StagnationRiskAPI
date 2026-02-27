@@ -1,0 +1,90 @@
+
+.freeze-setting-page[data-v-18eef49a] {
+  padding: 20px;
+  background-color: #ffffff;
+}
+.base-form[data-v-18eef49a] {
+  margin-bottom: 10px;
+}
+/* 保存按钮居中样式 */
+.save-btn-box[data-v-18eef49a] {
+  text-align: center;
+  margin-top: 10px;
+}
+/* 表格样式优化 */
+.el-table[data-v-18eef49a] {
+  margin-bottom: 15px !important;
+}
+/* 弹窗样式修复：字段不换行、输入框不溢出 */
+[data-v-18eef49a] .el-form-item__label {
+  white-space: nowrap;
+  text-align: right;
+}
+[data-v-18eef49a] .el-input__wrapper {
+  width: 100% !important;
+  box-sizing: border-box;
+}
+
+/* 根容器占满整个页面 */
+.stagnant-setting-page[data-v-37c9380b] {
+  padding: 20px;
+  background-color: #fff;
+  min-height: 100vh;
+  height: 100%;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+}
+
+/* 顶部区域固定高度 */
+.top-section[data-v-37c9380b] {
+  margin-bottom: 20px;
+  padding: 15px;
+  background-color: #f8f9fa;
+  border-radius: 8px;
+  flex-shrink: 0;
+}
+.setting-form[data-v-37c9380b] {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+}
+
+/* 列表区域占满剩余高度 */
+.account-list-section[data-v-37c9380b] {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+.account-header[data-v-37c9380b] {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 10px;
+  font-weight: 600;
+  flex-shrink: 0;
+}
+
+/* 表格容器占满剩余高度 */
+.table-container[data-v-37c9380b] {
+  flex: 1;
+  overflow: auto;
+}
+
+/* 操作按钮组：保证按钮同行 */
+.table-operation-btn-group[data-v-37c9380b] {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+}
+.table-operation-btn-group .el-button--text[data-v-37c9380b] {
+  text-decoration: none;
+}
+
+/* 全局样式重置 */
+[data-v-37c9380b] html,[data-v-37c9380b] body {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+}
