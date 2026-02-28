@@ -7,20 +7,40 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "StagnationRiskAPI", "Stagna
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "STRK_Event", "STRK_Event\STRK_Event.csproj", "{5C90E2E2-1C9E-4198-91B5-B7F8D7A383EA}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "RDAPI", "..\调拨单生成\RDAPI.csproj", "{EF045EF7-15CE-45E8-BB57-19E2CCB946BB}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
+		Debug|x86 = Debug|x86
 		Release|Any CPU = Release|Any CPU
+		Release|x86 = Release|x86
 	EndGlobalSection
 	GlobalSection(ProjectConfigurationPlatforms) = postSolution
 		{24BBCC5C-9E6E-4E57-A014-1BB995FD53B1}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
 		{24BBCC5C-9E6E-4E57-A014-1BB995FD53B1}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{24BBCC5C-9E6E-4E57-A014-1BB995FD53B1}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{24BBCC5C-9E6E-4E57-A014-1BB995FD53B1}.Debug|x86.Build.0 = Debug|Any CPU
 		{24BBCC5C-9E6E-4E57-A014-1BB995FD53B1}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{24BBCC5C-9E6E-4E57-A014-1BB995FD53B1}.Release|Any CPU.Build.0 = Release|Any CPU
+		{24BBCC5C-9E6E-4E57-A014-1BB995FD53B1}.Release|x86.ActiveCfg = Release|Any CPU
+		{24BBCC5C-9E6E-4E57-A014-1BB995FD53B1}.Release|x86.Build.0 = Release|Any CPU
 		{5C90E2E2-1C9E-4198-91B5-B7F8D7A383EA}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
 		{5C90E2E2-1C9E-4198-91B5-B7F8D7A383EA}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{5C90E2E2-1C9E-4198-91B5-B7F8D7A383EA}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{5C90E2E2-1C9E-4198-91B5-B7F8D7A383EA}.Debug|x86.Build.0 = Debug|Any CPU
 		{5C90E2E2-1C9E-4198-91B5-B7F8D7A383EA}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{5C90E2E2-1C9E-4198-91B5-B7F8D7A383EA}.Release|Any CPU.Build.0 = Release|Any CPU
+		{5C90E2E2-1C9E-4198-91B5-B7F8D7A383EA}.Release|x86.ActiveCfg = Release|Any CPU
+		{5C90E2E2-1C9E-4198-91B5-B7F8D7A383EA}.Release|x86.Build.0 = Release|Any CPU
+		{EF045EF7-15CE-45E8-BB57-19E2CCB946BB}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{EF045EF7-15CE-45E8-BB57-19E2CCB946BB}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{EF045EF7-15CE-45E8-BB57-19E2CCB946BB}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{EF045EF7-15CE-45E8-BB57-19E2CCB946BB}.Debug|x86.Build.0 = Debug|Any CPU
+		{EF045EF7-15CE-45E8-BB57-19E2CCB946BB}.Release|Any CPU.ActiveCfg = Release|x86
+		{EF045EF7-15CE-45E8-BB57-19E2CCB946BB}.Release|Any CPU.Build.0 = Release|x86
+		{EF045EF7-15CE-45E8-BB57-19E2CCB946BB}.Release|x86.ActiveCfg = Release|Any CPU
+		{EF045EF7-15CE-45E8-BB57-19E2CCB946BB}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

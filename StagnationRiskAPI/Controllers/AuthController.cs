@@ -46,6 +46,8 @@ namespace StagnationRiskAPI.Controllers
                 if (string.IsNullOrWhiteSpace(dbName))
                     return Unauthorized("账套不存在");
 
+
+
                 // 2) 人员信息（账套库）
                 var person = conn.QueryFirstOrDefault<dynamic>(
                     @$"SELECT cPsn_Num, cPsn_Name, cDept_num
@@ -53,7 +55,24 @@ namespace StagnationRiskAPI.Controllers
                        WHERE cPsn_Num = @cUser_Id",
                     new { request.cUser_Id });
                 if (person == null)
-                    return Unauthorized("人员不存在");
+                {
+                    // 2) 人员信息（账套库）
+                    var cUser_Name = conn.QueryFirstOrDefault<string>(
+                        @$"SELECT cUser_Name
+                        FROM UA_Role r
+                        LEFT JOIN UA_User u ON r.cUser_Id = u.cUser_Id
+                       WHERE r.cUser_Id = @cUser_Id",
+                        new { request.cUser_Id });
+                    person = conn.QueryFirstOrDefault<dynamic>(
+                   @$"SELECT cPsn_Num, cPsn_Name, cDept_num
+                       FROM {dbName}..hr_hi_person
+                       WHERE cPsn_Name = @cUser_Name",
+                   new { cUser_Name });
+                    if (person == null)
+                    {
+                        return Unauthorized("人员不存在");
+                    }
+                }
 
                 // 3) 是否数据管理员（UFSystem）
                 var isManager = conn.QueryFirstOrDefault<int>(

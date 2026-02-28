@@ -41,6 +41,7 @@ namespace StagnationRiskAPI.Models
 
     public class MaterialItemDto
     {
+        public int XTFrozenQty { get; set; }
         public string MaterialCode { get; set; }
         public string MaterialName { get; set; }
         public string Spec { get; set; }
@@ -52,6 +53,7 @@ namespace StagnationRiskAPI.Models
     /// </summary>
     public class MaterialFreezeReleaseQueryDto
     {
+        public int XTFrozenQty { get; set; }
         public string MaterialName { get; set; }
         public string Spec { get; set; }
         public string AccCode { get; set; }
@@ -152,6 +154,7 @@ namespace StagnationRiskAPI.Models
     // 新增：物料新增DTO
     public class AddMaterialDto
     {
+        public int XTFreezeNum { get; set; }
         public int FreezeNum { get; set; }
         public int ReleaseNum { get; set; }
         public string MaterialCode { get; set; }
@@ -171,6 +174,7 @@ namespace StagnationRiskAPI.Models
         public string AccCode { get; set; }
         public string WarehouseCode { get; set; }
         public string MaterialCode { get; set; }
+        public int XTFreezeNum { get; set; }
         public int FreezeNum { get; set; }
         public int ReleaseNum { get; set; }
     }
@@ -189,6 +193,7 @@ namespace StagnationRiskAPI.Models
         public string AccCode { get; set; }
         public string WarehouseCode { get; set; }
         public string MaterialCode { get; set; }
+        public int XTFreezeNum { get; set; }
         public int FreezeNum { get; set; }
         public int ReleaseNum { get; set; }
     }
@@ -265,6 +270,9 @@ namespace StagnationRiskAPI.Models
 
     public class InventoryStagnantReportItem
     {
+        public decimal totalStagnantQty { get; set; }
+        public decimal XTfrozenQty { get; set; }
+        public string xqQty { get; set; } = string.Empty;   
         public string AccCode { get; set; } = string.Empty;
         public string WarehouseCode { get; set; } = string.Empty;
         public string WarehouseName { get; set; } = string.Empty;

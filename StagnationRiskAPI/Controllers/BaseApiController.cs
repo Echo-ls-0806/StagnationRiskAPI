@@ -92,6 +92,7 @@ namespace StagnationRiskAPI.Controllers
             public string Role { get; set; } = string.Empty;
             /// <summary>部门编码（自定义Claim: DeptCode 或 cDept_num）</summary>
             public string DeptCode { get; set; } = string.Empty;
+
             /// <summary>Token是否有效</summary>
             public bool IsValid { get; set; } = false;
             /// <summary>错误信息（Token无效时返回）</summary>

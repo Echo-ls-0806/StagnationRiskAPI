@@ -10,6 +10,13 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <Compile Remove="Controllers\DzReportControllerBak - 复制 - 复制.cs" />
+    <Compile Remove="Controllers\DzReportControllerBak - 复制.cs" />
+    <Compile Remove="Controllers\DzReportControllerBak.cs" />
+    <Compile Remove="Controllers\DzReportControllerbak2.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
     <None Include="wwwroot\assets\css\Home-tn0RQdqM.css" />
     <None Include="wwwroot\assets\css\index-C67v-Xt2.css" />
     <None Include="wwwroot\assets\css\StagnantSetting-DvtPzd_z.css" />
@@ -70,7 +77,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <PackageReference Include="Dapper" Version="2.1.66" />
+    <PackageReference Include="Dapper" Version="2.1.72" />
     <PackageReference Include="EPPlus" Version="8.4.0" />
     <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="8.0.22" />
     <PackageReference Include="Microsoft.Data.SqlClient" Version="6.1.3" />

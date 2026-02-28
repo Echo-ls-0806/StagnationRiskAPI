@@ -235,25 +235,33 @@ namespace StagnationRiskAPI.Controllers
 
                 // 获取当前用户信息
                 var user = GetCurrentUser();
-                var deptCode = user?.DeptCode;
-                if (string.IsNullOrEmpty(deptCode))
+       
+                // 获取账套数据库名
+                var dbName = conn.Query<string>(
+                    "SELECT cDatabase FROM UA_AccountDatabase WHERE cAcc_Id = @AccID",
+                    new { AccID = AccCode }
+                ).FirstOrDefault();
+                var cDept_num = conn.Query<string>(
+                  @$"SELECT  cDept_num
+                       FROM {dbName}..hr_hi_person
+                       WHERE cPsn_Name = @cPsn_Name",
+                  new { cPsn_Name= user?.UserName }).FirstOrDefault();
+
+                if (string.IsNullOrEmpty(cDept_num))
                     return Fail("未分配部门，无法获取仓库权限");
 
                 // 查询当前账套下该部门有权限的仓库编码
                 var permittedWarehouseCodes = conn.Query<string>(
                     @"SELECT WarehouseCode FROM UFSystem..DeptWarehousePermission 
                               WHERE AccCode = @AccCode AND DeptCode = @DeptCode",
-                    new { AccCode, DeptCode = deptCode }
+                    new { AccCode, DeptCode = cDept_num }
                 ).ToList();
 
                 if (permittedWarehouseCodes == null || permittedWarehouseCodes.Count == 0)
                     return Success(new List<object>(), "当前部门无可用仓库权限");
 
-                // 获取账套数据库名
-                var dbName = conn.Query<string>(
-                    "SELECT cDatabase FROM UA_AccountDatabase WHERE cAcc_Id = @AccID",
-                    new { AccID = AccCode }
-                ).FirstOrDefault();
+
+
 
                 // 查询有权限的仓库
                 var warehouses = conn.Query(
@@ -350,8 +358,8 @@ namespace StagnationRiskAPI.Controllers
                     }
                     // 检查现存量
                     var existsqty = conn.QueryFirstOrDefault<int>(
-                        $"select COUNT(1) from {dbName}..CurrentStock where  cWhCode=@WarehouseCode and cInvCode =@MaterialCode and iQuantity>=@FreezeNum and iQuantity>=@ReleaseNum ",
-                        new { input.WarehouseCode, input.MaterialCode, input.FreezeNum, input.ReleaseNum }, tran);
+                        $"select COUNT(1) from {dbName}..CurrentStock where  cWhCode=@WarehouseCode and cInvCode =@MaterialCode and iQuantity>=@FreezeNum+@XTFreezeNum and iQuantity>=@ReleaseNum ",
+                        new { input.WarehouseCode, input.MaterialCode, input.FreezeNum, input.ReleaseNum, input.XTFreezeNum }, tran);
 
                     if (existsqty == 0)
                     {
@@ -364,7 +372,7 @@ namespace StagnationRiskAPI.Controllers
 
                     // 查询旧值
                     var oldRow = conn.QueryFirstOrDefault<dynamic>(
-                        @"SELECT FrozenQty, ReleaseQty FROM STRK_InvList WHERE STRK_AccWarehouseID = @STRK_AccWarehouseID AND InvCode = @InvCode",
+                        @"SELECT  isnull(FrozenQty,0) as FrozenQty, isnull(ReleaseQty,0) as ReleaseQty  FROM STRK_InvList WHERE STRK_AccWarehouseID = @STRK_AccWarehouseID AND InvCode = @InvCode",
                         new { STRK_AccWarehouseID = strkAccWarehouseID, InvCode = input.MaterialCode }, tran);
 
                     conn.Execute(
@@ -388,7 +396,7 @@ namespace StagnationRiskAPI.Controllers
                         OldFreezeNum = oldRow != null ? (decimal)oldRow.FrozenQty : 0m,
                         OldReleaseNum = oldRow != null ? (decimal)oldRow.ReleaseQty : 0m,
                         NewFreezeNum = input.FreezeNum,
-                        NewReleaseNum = input.ReleaseNum,
+                        //NewReleaseNum = input.ReleaseNum,
                         OperUserCode = user?.UserId ?? "",
                         OperUserName = user?.UserName ?? "",
                         OperType = "修改",
@@ -402,12 +410,12 @@ namespace StagnationRiskAPI.Controllers
                 catch (Exception ex)
                 {
                     tran.Rollback();
-                    return Fail($"修改失败: {ex.Message}");
+                    return Fail($"修改失败: {ex.Message+ex.StackTrace}");
                 }
             }
             catch (Exception ex)
             {
-                return Fail($"系统异常: {ex.Message}");
+                return Fail($"系统异常: {ex.Message + ex.StackTrace}");
             }
         }
         /// <summary>
@@ -436,13 +444,13 @@ namespace StagnationRiskAPI.Controllers
 
                     // 检查现存量
                     var existsqty = conn.QueryFirstOrDefault<int>(
-                        $"select COUNT(1) from {dbName}..CurrentStock where  cWhCode=@WarehouseCode and cInvCode =@MaterialCode and iQuantity>=@FreezeNum and iQuantity>=@ReleaseNum ",
-                        new { input.WarehouseCode, input.MaterialCode, input.FreezeNum, input.ReleaseNum }, tran);
+                        $"select COUNT(1) from {dbName}..CurrentStock where  cWhCode=@WarehouseCode and cInvCode =@MaterialCode and iQuantity>=@FreezeNum+@XTFreezeNum and iQuantity>=@ReleaseNum ",
+                        new { input.WarehouseCode, input.MaterialCode, input.FreezeNum, input.ReleaseNum, input.XTFreezeNum }, tran);
 
                     if (existsqty == 0)
                     {
                         var iQuantity = conn.QueryFirstOrDefault<int>(
-                       $"select top 1 iQuantity from {dbName}..CurrentStock where  cWhCode=@WarehouseCode and cInvCode =@MaterialCode  ",
+                        $"select top 1 iQuantity from {dbName}..CurrentStock where  cWhCode=@WarehouseCode and cInvCode =@MaterialCode  ",
                        new { input.WarehouseCode, input.MaterialCode }, tran);
                         tran.Rollback();
                         return Fail($"该现存量不足，现有现存量{iQuantity}");
@@ -472,7 +480,7 @@ namespace StagnationRiskAPI.Controllers
                         OldFreezeNum = 0,
                         OldReleaseNum = 0,
                         NewFreezeNum = input.FreezeNum,
-                        NewReleaseNum = input.ReleaseNum,
+                        //NewReleaseNum = input.ReleaseNum,
                         OperUserCode = user?.UserId ?? "",
                         OperUserName = user?.UserName ?? "",
                         OperType = "新增",
@@ -544,8 +552,8 @@ namespace StagnationRiskAPI.Controllers
                         AccCode = input.AccCode,
                         WarehouseCode = input.WarehouseCode,
                         MaterialCode = input.MaterialCode,
-                        OldFreezeNum = oldRow != null ? (decimal)oldRow.FrozenQty : 0m,
-                        OldReleaseNum = oldRow != null ? (decimal)oldRow.ReleaseQty : 0m,
+                        //OldFreezeNum = oldRow != null ? (decimal)oldRow.FrozenQty : 0m,
+                        //OldReleaseNum = oldRow != null ? (decimal)oldRow.ReleaseQty : 0m,
                         NewFreezeNum = 0m,
                         NewReleaseNum = 0m,
                         OperUserCode = user?.UserId ?? "",
@@ -596,7 +604,7 @@ namespace StagnationRiskAPI.Controllers
                 string querySql = $@"SELECT 
                                 w.AccCode, w.Whcode as WarehouseCode,cInvName  as MaterialName,cInvStd  as Spec,
                                 m.STRK_AccWarehouseID, m.InvCode as MaterialCode, 
-                                m.FrozenQty as FreezeNum, m.ReleaseQty as ReleaseNum
+                                m.XTFrozenQty as XTFrozenQty,m.FrozenQty as FreezeNum, m.ReleaseQty as ReleaseNum
                             FROM [dbo].[STRK_AccWarehouse] w
                             LEFT JOIN [dbo].[STRK_InvList] m ON w.Id = m.STRK_AccWarehouseID
                             LEFT JOIN {dbName}..Inventory  inv ON inv.cInvCode  = m.InvCode 
@@ -619,6 +627,7 @@ namespace StagnationRiskAPI.Controllers
                             MaterialCode = item.MaterialCode,
                             MaterialName = item.MaterialName,
                             Spec = item.Spec,
+                            XTFrozenQty= item.XTFrozenQty,
                             FreezeNum = item.FreezeNum,
                             ReleaseNum = item.ReleaseNum
                         }).ToList()
@@ -774,7 +783,9 @@ namespace StagnationRiskAPI.Controllers
 
                     // 现存量校验
                     var freezeNum = decimal.Parse(item.row.冻结数量);
-                    var releaseNum = decimal.Parse(item.row.释放数量);
+                    //var releaseNum = decimal.Parse(item.row.释放数量);
+                    var releaseNum = 0;
+
                     var stockEnough = conn.QueryFirstOrDefault<int>(
                         $"select COUNT(1) from {dbName}..CurrentStock where cWhCode=@WarehouseCode and cInvCode=@MaterialCode and iQuantity>=@FreezeNum and iQuantity>=@ReleaseNum",
                         new { WarehouseCode = whCode, MaterialCode = item.row.物料编码, FreezeNum = freezeNum, ReleaseNum = releaseNum }, tran);
@@ -800,7 +811,7 @@ namespace StagnationRiskAPI.Controllers
                         WarehouseCode = item.row.仓库编码,
                         MaterialCode = item.row.物料编码,
                         NewFreezeNum = freezeNum,
-                        NewReleaseNum = releaseNum,
+                        //NewReleaseNum = releaseNum,
                         OperUserCode = UserData.UserId,
                         OperUserName = UserData.UserName
                     };
@@ -816,7 +827,7 @@ namespace StagnationRiskAPI.Controllers
                         // 新增场景：旧值为0
                         logModel.OldFreezeNum = 0m;
                         logModel.OldReleaseNum = 0m;
-                        logModel.OperRemark = "Excel导入新增物料冻结/释放数量";
+                        logModel.OperRemark = "Excel导入";
                         logModel.OperType = "新增";
                     }
                     else
@@ -830,7 +841,7 @@ namespace StagnationRiskAPI.Controllers
                         // 修改场景：赋值旧值
                         logModel.OldFreezeNum = (decimal)oldRow.FrozenQty;
                         logModel.OldReleaseNum = (decimal)oldRow.ReleaseQty;
-                        logModel.OperRemark = "Excel导入修改物料冻结/释放数量";
+                        logModel.OperRemark = "Excel导入";
                         logModel.OperType = "修改";
                     }
                     // 调用基类通用方法写入日志（核心简化点）
@@ -876,8 +887,6 @@ namespace StagnationRiskAPI.Controllers
 
             return existing + "，" + message;
         }
-
-
         /// <summary>
         /// 操作日志查询接口（Dapper实现，分页+条件过滤）
         /// </summary>

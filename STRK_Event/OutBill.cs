@@ -1,22 +1,34 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Data.SqlClient;
-using System.Data;
-using System.Linq;
-using System.Text;
-using System.Xml;
-using UFIDA.U8.MomServiceCommon;
-using Dapper;
-using System.Windows.Forms;
-using U8Login;
-using System.Reflection;
+﻿using Dapper;
 using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
+using System;
+using System.Collections.Generic;
+using System.Data;
+using System.Data.SqlClient;
 using System.Drawing;
+using System.IO;
+using System.Linq;
+using System.Net;
+using System.Reflection;
+using System.Text;
+using System.Windows.Forms;
+using System.Xml;
+using U8Login;
+using UFIDA.U8.MomServiceCommon;
+using UFIDA.U8.Portal.Common.Core;
 
 namespace STRK_Event
 {
     public class OutBill
     {
+        string Api = "http://172.16.0.66:9055";
+        public class AdjustFrozenRequest
+        {
+            public string AccCode { get; set; }
+            public string CInvCode { get; set; }
+            public decimal Quantity { get; set; }
+            public string WarehouseCode { get; set; }
+        }
         public bool AuditAfter(ref MSXML2.IXMLDOMDocument2 head, ref MSXML2.IXMLDOMDocument2 body, ref string errmsg)
         {
             errmsg = "";
@@ -33,43 +45,36 @@ namespace STRK_Event
                     XmlNode xn_body;
                     xn_body = doc_body.SelectSingleNode("//rs:data", xnm1);
                     var headitem = head.selectSingleNode("//z:row").attributes;
-                    var cvouchname = headitem.getNamedItem("cvouchname") is null ? string.Empty : headitem.getNamedItem("cvouchname").text;
-                    var tableName = "";
-                    if (cvouchname == "销售出库单")
-                    {
-                        tableName = "rdrecords32";
-                    }
-                    else if (cvouchname == "其他出库")
-                    {
-                        tableName = "rdrecords09";
-                    }
-                    else if (cvouchname == "材料出库")
-                    {
-                        tableName = "rdrecords11";
-                    }
-                    var kfFiedName = conn.Query<string>($"select FieldName from VoucherItems where TableName='{tableName}_extradefine' and CardFormula1='冻结扣减'", "").FirstOrDefault().ToLower();
-
+                    var cvouchtype = headitem.getNamedItem("cvouchtype") is null ? string.Empty : headitem.getNamedItem("cvouchtype").text;
+                    //var kfFiedName = conn.Query<string>($"select FieldName from VoucherItems where TableName='rdrecords{cvouchtype}_extradefine' and CardFormula1='冻结扣减'", "").FirstOrDefault().ToLower();
                     var cwhcode = headitem.getNamedItem("cwhcode") is null ? string.Empty : headitem.getNamedItem("cwhcode").text;
-
+                    var cbustype = headitem.getNamedItem("cbustype") is null ? string.Empty : headitem.getNamedItem("cbustype").text;
+                    if (cbustype== "调拨出库")
+                    {
+                        return true;
+                    }
+                    var batchRequests = new List<AdjustFrozenRequest>();
                     for (int i = 0; i < xn_body.ChildNodes.Count; i++)
                     {
                         var item = xn_body.ChildNodes[i].Attributes;
-                        var IsKj = item.GetNamedItem(kfFiedName) is null ? string.Empty : item.GetNamedItem(kfFiedName).Value;
                         var cinvcode = item.GetNamedItem("cinvcode") is null ? string.Empty : item.GetNamedItem("cinvcode").Value;
-                        var iquanity = item.GetNamedItem("iquanity") is null ? string.Empty : item.GetNamedItem("iquanity").Value;
-                        if (IsKj == "是")
+                        var iquantityStr = item.GetNamedItem("iquantity") is null ? string.Empty : item.GetNamedItem("iquantity").Value;
+                        decimal qty = 0m;
+                        decimal.TryParse(iquantityStr, out qty);
+                        if (!string.IsNullOrEmpty(cinvcode) && qty != 0m)
                         {
-                            conn.Execute(@"
-                            use UFSystem
-                            UPDATE inv 
-                            SET inv.FrozenQty = iif(isnull(inv.FrozenQty,0)-@iquanity<0,0,isnull(inv.FrozenQty,0)-@iquanity)
-                            FROM STRK_InvList inv 
-                            LEFT JOIN STRK_AccWarehouse wh ON inv.STRK_AccWarehouseID = wh.ID
-                            WHERE AccCode = @AccCode 
-                            AND inv.InvCode =@cinvcode
-                            AND wh.Whcode =@cwhcode;", new { AccCode=login.get_cAcc_Id(), cinvcode, iquanity, cwhcode });
+                            batchRequests.Add(new AdjustFrozenRequest
+                            {
+                                AccCode = login.get_cAcc_Id(),
+                                CInvCode = cinvcode,
+                                Quantity = qty,
+                                WarehouseCode = cwhcode
+                            });
                         }
                     }
+                    var apiUrl = "/api/DzReport/AdjustFrozenBatch";
+                    var json = JsonConvert.SerializeObject(batchRequests);
+                    var retDate = NotifyPost(JsonConvert.SerializeObject(batchRequests), Api+apiUrl);
                 }
                 return true;
             }
@@ -96,44 +101,35 @@ namespace STRK_Event
                     XmlNode xn_body;
                     xn_body = doc_body.SelectSingleNode("//rs:data", xnm1);
                     var headitem = head.selectSingleNode("//z:row").attributes;
-                    var cvouchname = headitem.getNamedItem("cvouchname") is null ? string.Empty : headitem.getNamedItem("cvouchname").text;
-                    var tableName = "";
-                    if (cvouchname == "销售出库单")
-                    {
-                        tableName = "rdrecords32";
-                    }
-                    else if (cvouchname == "其他出库")
-                    {
-                        tableName = "rdrecords09";
-                    }
-                    else if (cvouchname == "材料出库")
-                    {
-                        tableName = "rdrecords11";
-                    }
-                    var kfFiedName = conn.Query<string>($"select FieldName from VoucherItems where TableName='{tableName}_extradefine' and CardFormula1='是否冻结扣减'", "").FirstOrDefault().ToLower();
-
+                    var cvouchtype = headitem.getNamedItem("cvouchtype") is null ? string.Empty : headitem.getNamedItem("cvouchtype").text;
                     var cwhcode = headitem.getNamedItem("cwhcode") is null ? string.Empty : headitem.getNamedItem("cwhcode").text;
-
+                    var cbustype = headitem.getNamedItem("cbustype") is null ? string.Empty : headitem.getNamedItem("cbustype").text;
+                    if (cbustype == "调拨出库")
+                    {
+                        return true;
+                    }
+                    var batchRequests = new List<AdjustFrozenRequest>();
                     for (int i = 0; i < xn_body.ChildNodes.Count; i++)
                     {
                         var item = xn_body.ChildNodes[i].Attributes;
-                        var IsKj = item.GetNamedItem(kfFiedName) is null ? string.Empty : item.GetNamedItem(kfFiedName).Value;
                         var cinvcode = item.GetNamedItem("cinvcode") is null ? string.Empty : item.GetNamedItem("cinvcode").Value;
-                        var iquanity = item.GetNamedItem("iquanity") is null ? string.Empty : item.GetNamedItem("iquanity").Value;
-                        if (IsKj == "是")
+                        var iquantityStr = item.GetNamedItem("iquantity") is null ? string.Empty : item.GetNamedItem("iquantity").Value;
+                        decimal qty = 0m;
+                        decimal.TryParse(iquantityStr, out qty);
+                        if (!string.IsNullOrEmpty(cinvcode) && qty != 0m)
                         {
-                            // 弃审后应把之前扣减的冻结数量恢复（加回）
-                            conn.Execute(@"
-                            use UFSystem
-                            UPDATE inv 
-                            SET inv.FrozenQty = isnull(inv.FrozenQty,0) + @iquanity
-                            FROM STRK_InvList inv 
-                            LEFT JOIN STRK_AccWarehouse wh ON inv.STRK_AccWarehouseID = wh.ID
-                            WHERE AccCode = @AccCode 
-                            AND inv.InvCode = @cinvcode
-                            AND wh.Whcode = @cwhcode;", new { AccCode = login.get_cAcc_Id(), cinvcode, iquanity, cwhcode });
+                            batchRequests.Add(new AdjustFrozenRequest
+                            {
+                                AccCode = login.get_cAcc_Id(),
+                                CInvCode = cinvcode,
+                                Quantity = qty,
+                                WarehouseCode = cwhcode
+                            });
                         }
                     }
+                    var apiUrl = "/api/DzReport/unAdjustFrozenBatch";
+                    var json = JsonConvert.SerializeObject(batchRequests);
+                    var retDate = NotifyPost(JsonConvert.SerializeObject(batchRequests), Api + apiUrl);
                 }
                 return true;
             }
@@ -141,6 +137,43 @@ namespace STRK_Event
             {
                 MessageBox.Show(ee.Message + ee.StackTrace);
                 return true;
+            }
+        }
+
+
+
+
+
+        public string NotifyPost(string input, string url)
+        {
+            string errRow = "";
+            try
+            {
+                var request = (HttpWebRequest)WebRequest.Create(url);
+                request.Method = "POST";
+                request.Accept = "application/json";
+                request.ContentType = "application/json";
+                var byteData = Encoding.UTF8.GetBytes(input);
+                var length = byteData.Length;
+                request.ContentLength = length;
+                var writer = request.GetRequestStream();
+                writer.Write(byteData, 0, length);
+                writer.Close();
+                //MessageBox.Show(JsonConvert.SerializeObject(input));
+                //接收数据
+                var response = (HttpWebResponse)request.GetResponse();
+                var responseString = new StreamReader(response.GetResponseStream(), Encoding.GetEncoding("utf-8")).ReadToEnd();
+                return responseString;
+            }
+            catch (WebException ex)
+            {
+                //var response = (HttpWebResponse)ex.Response;
+                //var responseString = new StreamReader(response.GetResponseStream(), Encoding.GetEncoding("utf-8")).ReadToEnd();
+                //return responseString;
+                //input.data = JsonConvert.SerializeObject(input.data).ToString().Replace("'", "雪迪龙");
+                //Log(sql, "接口错误信息",JsonConvert.SerializeObject(input), ee.Message, errRow);
+                MessageBox.Show("??????????" + ex.Message + "errRow:" + errRow + input);
+                return ex.ToString();
             }
         }
     }

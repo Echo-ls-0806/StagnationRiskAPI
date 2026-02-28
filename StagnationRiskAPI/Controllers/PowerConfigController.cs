@@ -139,8 +139,6 @@ namespace StagnationRiskAPI.Controllers
             // 这里沿用 Save 的逻辑（先删后插），如需更细粒度更新可自行调整
             return await SaveDeptWarehousePermission(dto);
         }
-
-
         [HttpGet("GetDeptConfiguredWarehouses")]
         public async Task<IActionResult> GetDeptConfiguredWarehouses(string AccCode, string DeptCode)
         {
