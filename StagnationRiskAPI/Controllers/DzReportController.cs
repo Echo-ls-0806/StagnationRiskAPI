@@ -197,8 +197,8 @@ namespace StagnationRiskAPI.Controllers
         }
 
         [AllowAnonymous]
-        [HttpPost("DzData")]
-        public async Task<IActionResult> DzData(List<string>[] InvCodes)
+        [HttpPost("DzDataNew")]
+        public async Task<IActionResult> DzDataNew(List<string>[] InvCodes)
         {
             string sql = "";
             try
@@ -381,6 +381,183 @@ DROP TABLE #AllAccData;";
                 return Fail("获取呆滞数据失败：" + ex.Message);
             }
         }
+
+        [AllowAnonymous]
+        [HttpPost("DzData")]
+        public async Task<IActionResult> DzData(List<StagnantDataModel> InvCodes)
+        {
+            string sql = "";
+            try
+            {
+                _logger.LogError("InvCodes：" + JsonConvert.SerializeObject(InvCodes));//+
+
+                string Quote(string value)
+                {
+                    return "N''''" + value.Replace("'", "''''") + "''''";
+                }
+                bool IsBlank(string value)
+                {
+                    return string.IsNullOrEmpty(value) || value.Trim().Length == 0;
+                }
+                string pairFilter = "";
+                var quantityMap = new Dictionary<string, decimal>(StringComparer.OrdinalIgnoreCase);
+
+                foreach (var item in InvCodes)
+                {
+                    decimal qty = 0m;
+                    if (quantityMap.ContainsKey(item.cInvCode))
+                    {
+                        quantityMap[item.cInvCode] += qty;
+                    }
+                    else
+                    {
+                        quantityMap[item.cInvCode] = qty;
+                    }
+                }
+
+                var flattenedCodes = quantityMap.Keys.ToArray();
+
+                var invListSingleWh = string.Join(",", flattenedCodes.Select(c => Quote(c)).ToArray());
+                if (!IsBlank(invListSingleWh))
+                {
+                    pairFilter = " (i.cInvCode IN (" + invListSingleWh + "))";
+                }
+                using var conn = new SqlConnection(_baseU8ConnectionString);
+                await conn.OpenAsync();
+                var sqlTemplate = @"SET NOCOUNT ON;
+DECLARE @AccCode nvarchar(10),
+        @datenow nvarchar(20),
+        @cDatabase nvarchar(50),
+        @table nvarchar(120),
+        @sql nvarchar(max),
+        @sql1 nvarchar(max);
+
+SET @datenow = CONVERT(nvarchar(20), GETDATE(), 120);
+
+CREATE TABLE #AllAccData (
+    账套号 nvarchar(10),
+    仓库编码 nvarchar(30),
+    仓库名称 nvarchar(100),
+    存货编码 nvarchar(30),
+    存货名称 nvarchar(100),
+    呆滞数量 decimal(18,4),
+    冻结数量 decimal(18,4),
+    系统冻结数量 decimal(18,4),
+    释放数量 decimal(18,4),sysFrozenQty decimal(18,4)
+);
+
+SELECT @AccCode = MIN(AccCode) FROM UFSystem..STRK_AccSet where  AccCode not in ('100','102','105');
+
+WHILE @AccCode IS NOT NULL
+BEGIN
+    SELECT @cDatabase = cDatabase 
+    FROM UFSystem..UA_AccountDatabase 
+    WHERE cAcc_Id = @AccCode;
+
+    IF @cDatabase IS NOT NULL
+    BEGIN
+        SET @table = N'InvAge_' + @AccCode + REPLACE(CONVERT(nvarchar(36), newid()), '-', '');
+
+        SET @sql = N'
+            DECLARE @p8 nvarchar(120) = N'''+ @table + N''';
+            EXEC ' + QUOTENAME(@cDatabase) + N'..ST_InventoryAge_u2 
+                ''' + @datenow + N''',
+                ''2014-01-01 00:00:00'',
+                ''__PAIRFILTER__'',null, 1, 1, 1, 
+                @p8 OUTPUT, 0, 0, 0'
+SET @sql1   = N'
+declare @dzts int=(select stagnant_day from UFSystem..STRK_AccSet where AccCode='''+@AccCode+''');
+
+WITH InvAge_Sum AS (
+    SELECT 
+        cWhCode  ,
+        cWhName  ,
+        cInvCode  ,
+        cInvName  ,
+        SUM(CASE WHEN iAge > @dzts THEN iQtty ELSE 0 END)   as totalStagnantQty     -- 汇总总数量
+    FROM tempdb..'+ @table + N'
+    GROUP BY cWhCode, cWhName, cInvCode, cInvName
+)
+       INSERT INTO #AllAccData (
+                账套号, 仓库编码, 仓库名称, 存货编码, 存货名称, 呆滞数量, 冻结数量,系统冻结数量, 释放数量
+            )
+
+
+            SELECT 
+                ''' + @AccCode + N''' AS 账套号,
+                a.cWhCode AS 仓库编码,
+                a.cWhName AS 仓库名称,
+                a.cInvCode AS 存货编码,
+                a.cInvName AS 存货名称,
+                 totalStagnantQty
+				-isnull(需求量,0)
+				-isnull(dzch.FrozenQty,0)
+				+isnull(ReleaseQty,0) -isnull(XTfrozenQty,0) 呆滞数量,
+                dzch.FrozenQty AS 冻结数量,
+				isnull(XTfrozenQty,0) AS 系统冻结数量,
+                dzch.ReleaseQty AS 释放数量		
+            FROM InvAge_Sum a
+            left JOIN UFSystem..STRK_AccWarehouse b1 ON a.cWhCode = b1.Whcode and b1.AccCode = ''' + @AccCode + N'''
+            left JOIN UFSystem..STRK_AccSet b ON b1.AccCode = b.AccCode
+            left JOIN UFSystem..STRK_InvList dzch ON a.cInvCode = dzch.InvCode AND b1.ID = dzch.STRK_AccWarehouseID
+            left join ' + QUOTENAME(@cDatabase) + N'..[_lrpreport] lrp on a.cWhName=lrp.仓库名称  and a.cInvCode=lrp.存货编码
+            where b1.WhCode is not null and b.AccCode = ''' + @AccCode + N'''
+            GROUP BY a.cWhCode, a.cWhName, a.cInvCode, a.cInvName, dzch.FrozenQty, dzch.ReleaseQty,需求量
+            ,XTfrozenQty,totalStagnantQty
+            having totalStagnantQty
+				-isnull(需求量,0)
+				-isnull(dzch.FrozenQty,0)
+				+isnull(ReleaseQty,0) -isnull(XTfrozenQty,0)>0 '
+				-- print @sql+@sql1
+        EXEC (@sql+@sql1);
+    END
+
+    SELECT @AccCode = MIN(AccCode) FROM UFSystem..STRK_AccSet WHERE AccCode > @AccCode and  AccCode not in ('100','102','105');
+END
+
+SELECT 账套号 ,
+       仓库编码 ,
+       仓库名称 ,
+       存货编码 ,
+       存货名称,
+       isnull(呆滞数量,0) 可用呆滞数量--,
+       --冻结数量 ,
+       --系统冻结数量 --,
+       --释放数量 
+FROM #AllAccData
+where isnull(呆滞数量,0)>0
+DROP TABLE #AllAccData;";
+
+                _logger.LogError(sql + "请购单获取呆滞数据Sql");
+                sql = sqlTemplate.Replace("__PAIRFILTER__", pairFilter);
+                var reportData = (await conn.QueryAsync(sql,
+                         commandTimeout: 180)).ToList();
+
+                //var result = reportData.Select(row =>
+                //{
+                //    var jo = JObject.FromObject(row);
+                //    var code = (string)jo["物料编码"] ?? (string)jo["materialCode"];
+                //    decimal fquantity;
+                //    if (!string.IsNullOrEmpty(code) && quantityMap.TryGetValue(code, out fquantity))
+                //    {
+                //        jo["fquantity"] = fquantity;
+                //    }
+                //    else
+                //    {
+                //        jo["fquantity"] = 0;
+                //    }
+                //    return (object)jo;
+                //}).ToList();
+
+                return Success(reportData, "?????????????");
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError("获取呆滞数据失败" + ex + JsonConvert.SerializeObject(InvCodes));//+JsonConvert.SerializeObject(InvCodes)
+                return Fail("获取呆滞数据失败：" + ex.Message);
+            }
+        }
+      
         public class AdjustFrozenRequest
         {
             public string AccCode { get; set; }

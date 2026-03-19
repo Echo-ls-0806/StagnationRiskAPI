@@ -1,25 +1,29 @@
-﻿using System;
+﻿using Dapper;
+using Newtonsoft.Json;
+using System;
 using System.Collections.Generic;
+using System.ComponentModel;
 using System.Data;
 using System.Data.SqlClient;
 using System.Globalization;
 using System.Linq;
 using System.Windows.Forms;
 using System.Xml;
-using Dapper;
 using UFIDA.U8.MomServiceCommon;
+using UFIDA.U8.Portal.Common.Core;
+using static System.Windows.Forms.VisualStyles.VisualStyleElement.StartPanel;
 
 namespace STRK_Event
 {
     public class SaveBef
     {
-        public bool xml(ref MSXML2.IXMLDOMDocument2 head, ref MSXML2.IXMLDOMDocument2 body, ref string errmsg)
+        public bool XMl(ref MSXML2.IXMLDOMDocument2 head, ref MSXML2.IXMLDOMDocument2 body, ref string errmsg)
         {
-            MessageBox.Show(head.xml);
+        MessageBox.Show(head.xml);
             MessageBox.Show(body.xml);
-
             return false;
         }
+
         public bool QGDSaveBefore(ref MSXML2.IXMLDOMDocument2 head, ref MSXML2.IXMLDOMDocument2 body, ref string errmsg)
         {
             errmsg = "";
@@ -34,48 +38,72 @@ namespace STRK_Event
                     XmlNamespaceManager xnm1 = new XmlNamespaceManager(doc_body.NameTable);
                     xnm1.AddNamespace("rs", "urn:schemas-microsoft-com:rowset");
                     XmlNode xn_body = doc_body.SelectSingleNode("//rs:data", xnm1);
-
-                    // .NET 3.5 兼容：自定义空值判断
-                    bool IsBlank(string value)
-                    {
-                        return value == null || value.Trim().Length == 0;
-                    }
-
                     var headitem = head.selectSingleNode("//z:row").attributes;
-
-                    List<FilterItem> filters = new List<FilterItem>();
+                    List<StagnantDataModel> filters = new List<StagnantDataModel>();
+                    ThisU8Login login1 = new ThisU8Login();
+                    login1.accId = login.get_cAcc_Id();
+                    login1.sDate = login.CurDate.ToString();
+                    login1.user = login.cUserId;
+                    login1.pwd = login.cUserPassWord;
+                    login1.userName = login.cUserName;
                     for (int i = 0; i < xn_body.ChildNodes.Count; i++)
                     {
                         XmlAttributeCollection item = xn_body.ChildNodes[i].Attributes;
-                        string cinvcode = item.GetNamedItem("cinvcode") == null ? string.Empty : item.GetNamedItem("cinvcode").Value;
-                        string fquantity = item.GetNamedItem("fquantity") == null ? string.Empty : item.GetNamedItem("fquantity").Value;
-
-                        if (!IsBlank(cinvcode))
+                        string cInvCode = item.GetNamedItem("cinvcode") == null ? string.Empty : item.GetNamedItem("cinvcode").Value;
+                        string qgQty = item.GetNamedItem("fquantity") == null ? string.Empty : item.GetNamedItem("fquantity").Value;
+                        string irowno = item.GetNamedItem("ivouchrowno") == null ? string.Empty : item.GetNamedItem("ivouchrowno").Value;
+                        string cInvName = item.GetNamedItem("cinvname") == null ? string.Empty : item.GetNamedItem("cinvname").Value;
+                        string cInvStd = item.GetNamedItem("cinvstd") == null ? string.Empty : item.GetNamedItem("cinvstd").Value;
+                        string cbdefine1 = item.GetNamedItem("cbdefine1") == null ? string.Empty : item.GetNamedItem("cbdefine1").Value;
+                        
+                        filters.Add(new StagnantDataModel
                         {
-                            filters.Add(new FilterItem { MaterialCode = cinvcode.Trim(), FQuantity = fquantity.Trim() });
-                        }
+                            cInvCode = cInvCode,
+                            qgQty = qgQty,
+                            iRow = irowno,
+                            cInvName= cInvName,
+                            cInvStd= cInvStd,
+                            cbdefine1 = cbdefine1,
+                        });
                     }
+                    List<TransferRetrun> outRetrun = new List<TransferRetrun>();
 
-                    if (filters.Count == 0)
+                    bool allow = ShowStagnantDialog(filters, login1, out string refuseReason, out bool apiCallFailed, out outRetrun);
+
+                    if (outRetrun.Count > 0)
+                    {
+                        foreach (var item in outRetrun)
+                        {
+                            for (int i = 0; i < xn_body.ChildNodes.Count; i++)
+                            {
+                                XmlAttributeCollection XGBody = xn_body.ChildNodes[i].Attributes;
+                                string irowno = XGBody.GetNamedItem("ivouchrowno") == null ? string.Empty : XGBody.GetNamedItem("ivouchrowno").Value;
+                                string cInvCode = XGBody.GetNamedItem("cinvcode") == null ? string.Empty : XGBody.GetNamedItem("cinvcode").Value;
+                                string qgQty = XGBody.GetNamedItem("fquantity") == null ? string.Empty : XGBody.GetNamedItem("fquantity").Value;
+                                if (item.iRow == irowno)
+                                {
+                                    if (decimal.Parse(qgQty) - item.DbQty > 0)
+                                    {
+                                        XGBody.GetNamedItem("fquantity").Value = (decimal.Parse(qgQty) - item.DbQty).ToString();
+                                    }
+                                    else
+                                    {
+                                        XGBody.GetNamedItem("editprop").Value = "D";
+                                    }
+                                }
+                            }
+                        }
+                        body.loadXML(doc_body.InnerXml);
+
                         return true;
-
-                    List<List<string>> materialItems = filters
-                        .Where(f => !string.IsNullOrEmpty(f.MaterialCode))
-                        .Select(f => new List<string> { f.MaterialCode, NormalizeQuantity(f.FQuantity) })
-                        .ToList();
-
-                    bool apiCallFailed;
-                    string refuseReason;
-                    bool allow = ShowStagnantDialog(materialItems, out refuseReason, out apiCallFailed);
-
-                    if (apiCallFailed)
+                    }
+                    else if (apiCallFailed)
                     {
                         return true; // 接口失败不阻塞保存
                     }
-
-                    if (allow)
+                    else if (allow)
                     {
-                        return true;
+                        return true; // 接口失败不阻塞保存
                     }
 
                     if (refuseReason == "用户取消操作")
@@ -83,9 +111,7 @@ namespace STRK_Event
                         errmsg = "取消保存";
                         return false;
                     }
-
                     string DefReason = conn.Query<string>("select FieldName from VoucherItems where TableName='PU_AppVouch_extradefine' and CardFormula1='请购理由'", "").FirstOrDefault().ToLower();
-
                     var chdefine5Node = headitem.getNamedItem(DefReason);
                     if (chdefine5Node == null)
                     {
@@ -106,28 +132,11 @@ namespace STRK_Event
                 return true;
             }
         }
-
-        private class FilterItem
-        {
-            public string cwhname { get; set; }
-            public string MaterialCode { get; set; }
-            public string FQuantity { get; set; }
-        }
-
-        private static string NormalizeQuantity(string quantity)
-        {
-            decimal value;
-            return decimal.TryParse(quantity, NumberStyles.Any, CultureInfo.InvariantCulture, out value)
-                ? value.ToString(CultureInfo.InvariantCulture)
-                : "0";
-        }
-
-        private static bool ShowStagnantDialog(List<List<string>> materialItems, out string reason, out bool apiCallFailed)
+        private static bool ShowStagnantDialog(List<StagnantDataModel> materialItems, ThisU8Login u8Login, out string reason, out bool apiCallFailed,out List<TransferRetrun> outRetrun)
         {
             reason = string.Empty;
             apiCallFailed = false;
-
-            using (StagnantWarningForm form = new StagnantWarningForm(materialItems))
+            using (StagnantWarningForm form = new StagnantWarningForm(materialItems, u8Login, out outRetrun))
             {
                 DialogResult dialogResult = form.ShowDialog();
                 apiCallFailed = form.ApiCallFailed;

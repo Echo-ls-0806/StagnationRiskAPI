@@ -24,12 +24,13 @@ namespace STRK_Event
         private Panel pnlBottom;
         private Button btnTransfer;
         private Button btnNoTransfer;
-
-        private readonly List<List<string>> _materialItems;
+        private  List<StagnantDataModel> _materialItems;
         private bool _loaded;
-
+        List<DetailItem> _DetailItems;
         private const int WM_NCLBUTTONDOWN = 0xA1;
         private const int HTCAPTION = 0x2;
+        private ThisU8Login _ThisU8Login;
+        private  List<TransferRetrun> _outTransferReturns; // reference provided to caller
 
         [DllImport("user32.dll")]
         private static extern bool ReleaseCapture();
@@ -41,16 +42,14 @@ namespace STRK_Event
         public bool HasData { get; private set; }
         public string RefuseReason { get; private set; }
 
-        public StagnantWarningForm(List<string> materialCodes)
-            : this((materialCodes ?? new List<string>()).Select(code => new List<string> { code, "0" }).ToList())
-        {
-        }
-
-        public StagnantWarningForm(List<List<string>> materialItems)
+        public StagnantWarningForm(List<StagnantDataModel> materialItems, ThisU8Login u8Login, out List<TransferRetrun> outRetrun)
         {
             InitializeComponent();
-            _materialItems = materialItems ?? new List<List<string>>();
+            _ThisU8Login = u8Login;
+            _materialItems = materialItems ;
             RefuseReason = string.Empty;
+            _outTransferReturns = new List<TransferRetrun>();
+            outRetrun = _outTransferReturns;
             this.Shown += StagnantWarningForm_Shown;
             this.pnlBottom.Resize += (s, e) => CenterBottomButtons();
             this.SizeChanged += (s, e) => SetFormRound(this, 3);
@@ -296,32 +295,20 @@ namespace STRK_Event
 
         private void LoadRemoteData()
         {
-            if (_materialItems.Count == 0)
-            {
-                HasData = false;
-                this.DialogResult = DialogResult.OK;
-                this.Close();
-                return;
-            }
             try
             {
-                //string apiUrl = "http://172.16.0.66:9055/api/DzReport/DzData";
-                string apiUrl = "http://localhost:5000/api/DzReport/DzData";
-
-                List<string>[] payload = _materialItems.ToArray();
-                string reqJson = JsonConvert.SerializeObject(payload);
-                reqJson = "[\r\n  [\r\n    \"0330\"\r\n  ], \r\n  [\r\n    \"0331\"\r\n  ]\r\n]";
+                //string apiUrl = "http://172.16.0.66:9055/api/DzReport/DzDataNew";
+                string apiUrl = "http://localhost:5000/api/DzReport/DzDataNew";
+                string reqJson = JsonConvert.SerializeObject(_materialItems);
                 HttpWebRequest request = (HttpWebRequest)WebRequest.Create(apiUrl);
                 request.Method = "POST";
                 request.ContentType = "application/json";
                 request.Timeout = 60000;
-
                 using (Stream reqStream = request.GetRequestStream())
                 using (StreamWriter sw = new StreamWriter(reqStream, Encoding.UTF8))
                 {
                     sw.Write(reqJson);
                 }
-
                 List<JObject> reportData = new List<JObject>();
                 using (HttpWebResponse resp = (HttpWebResponse)request.GetResponse())
                 using (StreamReader sr = new StreamReader(resp.GetResponseStream(), Encoding.UTF8))
@@ -331,9 +318,29 @@ namespace STRK_Event
                     if (apiResp != null && apiResp.success && apiResp.data != null)
                     {
                         reportData = apiResp.data;
+                        _DetailItems = JsonConvert.DeserializeObject<List<DetailItem>>(JsonConvert.SerializeObject(reportData));
+                        
+                        _materialItems = _materialItems
+                            .Where(item => _DetailItems.Any(m => m.存货编码 == item.cInvCode))
+                            .ToList();
+                        var detailQtyGroup = _DetailItems
+                            .GroupBy(d => d.存货编码)
+                            .ToDictionary(
+                                g => g.Key,  // 键：存货编码（MaterialCode）
+                                g => g.Sum(d => d.可用呆滞数量) // 值：该编码的可用呆滞数量合计
+                            );
+
+                        // 5. 第三步：给_materialItems的StagnantQtySum赋值
+                        foreach (var item in _materialItems)
+                        {
+                            // 匹配编码，存在则赋值合计值，否则赋值0
+                            if (detailQtyGroup.TryGetValue(item.cInvCode, out decimal totalQty))
+                            {
+                                item.StagnantQtySum = totalQty;
+                            }
+                        }
                     }
                 }
-
                 if (reportData == null || reportData.Count == 0)
                 {
                     HasData = false;
@@ -468,12 +475,46 @@ namespace STRK_Event
             return dt;
         }
 
+        /// <summary>
+        /// 调拨按钮点击事件（核心逻辑）
+        /// </summary>
         private void BtnTransfer_Click(object sender, EventArgs e)
         {
-            //this.DialogResult = DialogResult.Yes;
-            //this.Close();
-            StagnantTransferForm stagnant =new StagnantTransferForm();
-            stagnant.ShowDialog();
+            try
+            {
+                // 2. 封装选中的表格数据为List<StagnantDataModel>
+                List<StagnantDataModel> selectedData = new List<StagnantDataModel>();
+                foreach (DataGridViewRow row in dgvData.SelectedRows)
+                {
+                    // 跳过表头行
+                    if (row.IsNewRow) continue;
+                }
+                // 3. 打开调拨窗体并传递数据
+                List<TransferRetrun> outRetrun;
+                using (StagnantTransferForm transferForm = new StagnantTransferForm(_ThisU8Login, _materialItems, _DetailItems, out outRetrun))
+                 {
+                     // 显示模态窗体（阻塞式，等待窗体关闭后继续）
+                     DialogResult result = transferForm.ShowDialog();
+                     // 可选：处理调拨窗体返回结果（如调拨成功后的刷新逻辑）
+                     if (result == DialogResult.OK)
+                     {
+                         //MessageBox.Show("调拨操作完成！", "成功", MessageBoxButtons.OK);
+                         // 刷新预警表格（示例：清空选中行/重新加载数据）
+                         //dgvData.ClearSelection();
+                        // update the original list instance so the caller (SaveBef) sees the changes
+                        _outTransferReturns.Clear();
+                        if (outRetrun != null && outRetrun.Count > 0)
+                        {
+                            _outTransferReturns.AddRange(outRetrun);
+                        }
+                         this.Close();
+                     }
+                 }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"调拨窗体打开失败：{ex.Message}", "错误", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
         }
 
         private void BtnNoTransfer_Click(object sender, EventArgs e)
@@ -483,7 +524,6 @@ namespace STRK_Event
             {
                 return;
             }
-
             RefuseReason = reason;
             this.DialogResult = DialogResult.No;
             this.Close();

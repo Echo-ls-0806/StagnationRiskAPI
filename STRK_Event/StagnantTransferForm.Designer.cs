@@ -187,7 +187,6 @@ namespace STRK_Event
             this.dgvMain.SelectionMode = System.Windows.Forms.DataGridViewSelectionMode.FullRowSelect;
             this.dgvMain.Size = new System.Drawing.Size(1167, 343);
             this.dgvMain.TabIndex = 0;
-            this.dgvMain.CellDoubleClick += new System.Windows.Forms.DataGridViewCellEventHandler(this.dgvMain_CellDoubleClick);
             // 
             // grpDetail
             // 
@@ -243,7 +242,7 @@ namespace STRK_Event
             this.btnSave.Name = "btnSave";
             this.btnSave.Size = new System.Drawing.Size(90, 30);
             this.btnSave.TabIndex = 0;
-            this.btnSave.Text = "保存";
+            this.btnSave.Text = "生单";
             this.btnSave.UseVisualStyleBackColor = true;
             this.btnSave.Click += new System.EventHandler(this.btnSave_Click);
             // 
@@ -259,6 +258,7 @@ namespace STRK_Event
             this.Font = new System.Drawing.Font("宋体", 9F);
             this.Name = "StagnantTransferForm";
             this.StartPosition = System.Windows.Forms.FormStartPosition.CenterScreen;
+            this.Text = "生成调拨单";
             this.pnlHeader.ResumeLayout(false);
             this.pnlHeader.PerformLayout();
             this.splitContainer.Panel1.ResumeLayout(false);

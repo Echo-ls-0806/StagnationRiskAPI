@@ -1,9 +1,15 @@
 ﻿using Newtonsoft.Json;
-using System.ComponentModel.DataAnnotations.Schema;
+using System.ComponentModel;
 using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations.Schema;
 
 namespace StagnationRiskAPI.Models
 {
+    public class StagnantDataModel
+    {
+        [DisplayName("存货编码")]
+        public string cInvCode { get; set; }
+    }
     public record DeptWarehousePermissionDto
     {
         public string AccCode { get; init; }      // 账套号（必填）

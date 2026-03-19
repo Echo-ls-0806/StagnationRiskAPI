@@ -1,5 +1,7 @@
+using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
+using System.Web.UI.WebControls;
 using System.Windows.Forms;
 
 namespace STRK_Event
@@ -14,14 +16,16 @@ namespace STRK_Event
 
             try
             {
-                var items = new List<StagnantItem>
-                {
-                    new StagnantItem { AccCode = "001", WarehouseName = "STD", MaterialCode = "001", MaterialName = "A", StagnantQty = 60m, ThisTransfer = 60m },
-                    new StagnantItem { AccCode = "002", WarehouseName = "STB", MaterialCode = "002", MaterialName = "B", StagnantQty = 20m, ThisTransfer = 10m }
-                };
-
-                var materialCodes = new List<string> { "01021102", "010204" };
-                Application.Run(new StagnantWarningForm(materialCodes));
+               var _materialItems = JsonConvert.DeserializeObject<List<StagnantDataModel>>("[\r\n    {\r\n        \"iRow\": \"1\",\r\n        \"cInvCode\": \"0330\",\r\n        \"cInvName\": \"风扇\",\r\n        \"cInvStd\": \"ADDA 8038/12V/1.2A/4Pin/300MM/5500RPM\",\r\n        \"qgQty\": \"100.00\",\r\n        \"StagnantQty\": 0.0,\r\n        \"cbdefine1\":\"yonyou门店\"\r\n    },\r\n    {\r\n        \"iRow\": \"2\",\r\n        \"cInvCode\": \"0331\",\r\n        \"cInvName\": \"三星手机T2\",\r\n        \"cInvStd\": \"\",\r\n        \"qgQty\": \"20.000000\",\r\n        \"StagnantQty\": 0.0,\r\n        \"cbdefine1\":\"yonyou门店\"\r\n    }\r\n]");
+                List<TransferRetrun> outRetrun = new List<TransferRetrun>();
+                ThisU8Login u8Login=new ThisU8Login();
+                u8Login.accId = "999";
+                u8Login.sDate = DateTime.Now.ToString();
+                u8Login.user = "demo";
+                u8Login.pwd = "";
+                u8Login.userName ="demo";
+                Application.Run(new StagnantWarningForm(_materialItems, u8Login, out outRetrun));
+                var json = JsonConvert.SerializeObject(outRetrun);
             }
             catch (Exception ex)
             {
