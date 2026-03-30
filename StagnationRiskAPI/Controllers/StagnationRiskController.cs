@@ -57,13 +57,20 @@ namespace StagnationRiskAPI.Controllers
         /// <returns>账套列表</returns>
         [AllowAnonymous] // 允许未认证用户访问
         [HttpGet("GetAccount")] 
-        public async Task<IActionResult> GetAccount()
+        public async Task<IActionResult> GetAccount(string? NowAccID)
         {
             try
             {
                 using IDbConnection conn = new SqlConnection(_baseU8ConnectionString);
-                var accountList =  conn.Query("SELECT cAcc_Id, cAcc_Name,stagnant_day FROM UA_Account left join STRK_AccSet on AccCode=cAcc_Id").ToList();
-                return Success( accountList, "获取账套信息成功");
+                if (NowAccID == "100" || NowAccID == "102" || NowAccID == "105")
+                {
+                    var accountList = conn.Query("SELECT cAcc_Id, cAcc_Name,stagnant_day FROM UA_Account left join STRK_AccSet on AccCode=cAcc_Id where cAcc_Id in('100','102','105')").ToList();
+                    return Success(accountList, "获取账套信息成功");
+                }
+                else {
+                    var accountList = conn.Query("SELECT cAcc_Id, cAcc_Name,stagnant_day FROM UA_Account left join STRK_AccSet on AccCode=cAcc_Id").ToList();
+                    return Success(accountList, "获取账套信息成功");
+                }
             }
             catch (SqlException ex)
             {
@@ -116,21 +123,44 @@ namespace StagnationRiskAPI.Controllers
 
                 // 获取当前用户信息
                 var user = GetCurrentUser();
-                var deptCode = user?.DeptCode;
-                if (string.IsNullOrEmpty(deptCode))
+                // 1) 账套数据库
+                var dbName = conn.QueryFirstOrDefault<string>(
+                    "SELECT cDatabase FROM UA_AccountDatabase WHERE cAcc_Id = @AccCode",
+                    new { AccCode });
+                //var deptCode = user?.DeptCode;
+                // 2) 人员信息（账套库）
+                var person = conn.QueryFirstOrDefault<dynamic>(
+                    @$"SELECT cPsn_Num, cPsn_Name, cDept_num
+                       FROM {dbName}..hr_hi_person
+                       WHERE cPsn_Num = @UserId",
+                    new { user.UserId });
+                if (person == null)
+                {
+                    person = conn.QueryFirstOrDefault<dynamic>(
+                   @$"SELECT cPsn_Num, cPsn_Name, cDept_num
+                       FROM {dbName}..hr_hi_person
+                       WHERE cPsn_Name = @UserName",
+                   new { user.UserName });
+                    if (person == null)
+                    {
+                        return Unauthorized("人员在所选账套不存在");
+                    }
+                }
+
+                if (string.IsNullOrEmpty(person.cDept_num))
                     return Fail("未分配部门，无法获取仓库权限");
 
                 // 查询当前账套下该部门有权限的仓库编码
                 var permittedWarehouseCodes = conn.Query<string>(
                     @"SELECT WarehouseCode FROM UFSystem..DeptWarehousePermission 
                       WHERE AccCode = @AccCode AND DeptCode = @DeptCode",
-                    new { AccCode, DeptCode = deptCode }
+                    new { AccCode, DeptCode = person.cDept_num }
                 ).ToList();
 
                 if (permittedWarehouseCodes == null || permittedWarehouseCodes.Count == 0)
                     return Success(new List<object>(), "当前部门无可用仓库权限");
 
-                var dbName = conn.Query<string>("SELECT cDatabase FROM UA_AccountDatabase WHERE cAcc_Id = @AccID", new { AccID = AccCode }).FirstOrDefault();
+                //var dbName = conn.Query<string>("SELECT cDatabase FROM UA_AccountDatabase WHERE cAcc_Id = @AccID", new { AccID = AccCode }).FirstOrDefault();
 
                 var Whs = conn.Query(
                     @$"SELECT Whcode as warehouseCode, cWhName as warehouseName 
@@ -175,7 +205,7 @@ namespace StagnationRiskAPI.Controllers
 
                 // 预取将被删除的物料，用于日志记录
                 var invRows = conn.Query<dynamic>(
-                    @"SELECT InvCode, FrozenQty, ReleaseQty 
+                    @"SELECT InvCode,isnull(FrozenQty,0) FrozenQty,isnull(ReleaseQty,0) as ReleaseQty
                       FROM STRK_InvList 
                       WHERE STRK_AccWarehouseID = @id", new { id }, tran).ToList();
 
@@ -419,7 +449,7 @@ namespace StagnationRiskAPI.Controllers
             }
         }
         /// <summary>
-        /// 修改物料冻结释放数据
+        /// 新增物料冻结释放数据
         /// </summary>
         [HttpPost("AddMaterial")]
         public async Task<IActionResult> AddMaterial([FromBody] AddMaterialDto input)
@@ -441,6 +471,19 @@ namespace StagnationRiskAPI.Controllers
                         tran.Rollback();
                         return Fail("仓库配置不存在");
                     }
+
+                    var exists = conn.QueryFirstOrDefault<int>(
+                        "SELECT COUNT(1) FROM STRK_InvList WHERE STRK_AccWarehouseID = @strkAccWarehouseID AND InvCode = @MaterialCode",
+                        new { strkAccWarehouseID, input.MaterialCode }, tran);
+
+                    if (exists != 0)
+                    {
+                        tran.Rollback();
+                        return Fail("物料已在，请做修改操作");
+                    }
+
+
+
 
                     // 检查现存量
                     var existsqty = conn.QueryFirstOrDefault<int>(
@@ -578,21 +621,17 @@ namespace StagnationRiskAPI.Controllers
             }
         }
 
-        /// <summary>
-        /// 按账套+仓库精准查询物料冻结释放数据
-        /// </summary>
-        /// <remarks>
-        /// 查询指定账套和仓库下所有物料的冻结/释放数量，前端高频使用。
-        /// </remarks>
-        /// <param name="accCode">账套编码</param>
-        /// <param name="warehouseCode">仓库编码</param>
-        /// <returns>物料冻结释放数据</returns>
         [HttpGet("GetMaterialFreezeRelease")]
-        public async Task<IActionResult> GetMaterialFreezeRelease([FromQuery] string accCode, [FromQuery] string warehouseCode)
+        public async Task<IActionResult> GetMaterialFreezeRelease(
+        [FromQuery] string accCode,
+        [FromQuery] string warehouseCode,
+        [FromQuery] int pageIndex = 1,
+        [FromQuery] int pageSize = 20,
+        [FromQuery] string searchKey = null)
         {
             // 1. 入参校验
             if (string.IsNullOrWhiteSpace(accCode))
-                return Fail( "账套编码不能为空");
+                return Fail("账套编码不能为空");
             if (string.IsNullOrWhiteSpace(warehouseCode))
                 return Fail("仓库编码不能为空！");
             try
@@ -600,41 +639,65 @@ namespace StagnationRiskAPI.Controllers
                 using IDbConnection conn = new SqlConnection(_baseU8ConnectionString);
                 var dbName = conn.Query<string>("SELECT cDatabase FROM UA_AccountDatabase WHERE cAcc_Id = @AccID", new { AccID = accCode }).FirstOrDefault();
 
-                // 联表查询：主表+子表 关联获取完整数据
-                string querySql = $@"SELECT 
-                                w.AccCode, w.Whcode as WarehouseCode,cInvName  as MaterialName,cInvStd  as Spec,
-                                m.STRK_AccWarehouseID, m.InvCode as MaterialCode, 
-                                m.XTFrozenQty as XTFrozenQty,m.FrozenQty as FreezeNum, m.ReleaseQty as ReleaseNum
-                            FROM [dbo].[STRK_AccWarehouse] w
-                            LEFT JOIN [dbo].[STRK_InvList] m ON w.Id = m.STRK_AccWarehouseID
-                            LEFT JOIN {dbName}..Inventory  inv ON inv.cInvCode  = m.InvCode 
-                            WHERE w.AccCode = @AccCode AND w.Whcode = @WarehouseCode
-                            ORDER BY m.InvCode";
+                // 构建模糊查询条件
+                string searchSql = "";
+                if (!string.IsNullOrWhiteSpace(searchKey))
+                {
+                    searchSql = " AND (m.InvCode LIKE @SearchKey OR inv.cInvName LIKE @SearchKey)";
+                }
 
-                var dataList = conn.Query<MaterialFreezeReleaseQueryDto>(querySql, new { AccCode = accCode, WarehouseCode = warehouseCode })?.ToList();
+                // 查询总数
+                string countSql = $@"
+            SELECT COUNT(1)
+            FROM [dbo].[STRK_AccWarehouse] w
+            LEFT JOIN [dbo].[STRK_InvList] m ON w.Id = m.STRK_AccWarehouseID
+            LEFT JOIN {dbName}..Inventory inv ON inv.cInvCode = m.InvCode
+            WHERE w.AccCode = @AccCode AND w.Whcode = @WarehouseCode
+            AND m.InvCode IS NOT NULL
+            {searchSql}";
 
-                // 过滤掉无物料编码的记录，避免返回默认空行
-                var filteredList = dataList?.Where(x => !string.IsNullOrWhiteSpace(x.MaterialCode)).ToList() ?? new List<MaterialFreezeReleaseQueryDto>();
-                var hasData = filteredList.Any();
-
-                var resultData = new MaterialFreezeReleaseMainDto
+                int totalCount = conn.ExecuteScalar<int>(countSql, new
                 {
                     AccCode = accCode,
                     WarehouseCode = warehouseCode,
-                    MaterialList = hasData
-                        ? filteredList.Select(item => new MaterialItemDto
-                        {
-                            MaterialCode = item.MaterialCode,
-                            MaterialName = item.MaterialName,
-                            Spec = item.Spec,
-                            XTFrozenQty= item.XTFrozenQty,
-                            FreezeNum = item.FreezeNum,
-                            ReleaseNum = item.ReleaseNum
-                        }).ToList()
-                        : new List<MaterialItemDto>()
+                    SearchKey = $"%{searchKey}%"
+                });
+
+                // 分页查询
+                string pageSql = $@"
+            SELECT 
+                w.AccCode, w.Whcode as WarehouseCode, cInvName as MaterialName, cInvStd as Spec,
+                m.STRK_AccWarehouseID, m.InvCode as MaterialCode, 
+                m.XTFrozenQty as XTFrozenQty, m.FrozenQty as FreezeNum, m.ReleaseQty as ReleaseNum
+            FROM [dbo].[STRK_AccWarehouse] w
+            LEFT JOIN [dbo].[STRK_InvList] m ON w.Id = m.STRK_AccWarehouseID
+            LEFT JOIN {dbName}..Inventory inv ON inv.cInvCode = m.InvCode
+            WHERE w.AccCode = @AccCode AND w.Whcode = @WarehouseCode
+            AND m.InvCode IS NOT NULL
+            {searchSql}
+            ORDER BY m.InvCode
+            OFFSET @Offset ROWS FETCH NEXT @PageSize ROWS ONLY";
+
+                var dataList = conn.Query<MaterialFreezeReleaseQueryDto>(
+                    pageSql,
+                    new
+                    {
+                        AccCode = accCode,
+                        WarehouseCode = warehouseCode,
+                        SearchKey = $"%{searchKey}%",
+                        Offset = (pageIndex - 1) * pageSize,
+                        PageSize = pageSize
+                    })?.ToList();
+
+                var resultData = new
+                {
+                    Total = totalCount,
+                    PageIndex = pageIndex,
+                    PageSize = pageSize,
+                    Rows = dataList ?? new List<MaterialFreezeReleaseQueryDto>()
                 };
 
-                return Success(resultData, hasData ? "查询成功" : "当前仓库暂无物料冻结释放数据");
+                return Success(resultData, "查询成功");
             }
             catch (SqlException sqlEx)
             {

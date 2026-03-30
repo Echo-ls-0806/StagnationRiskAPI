@@ -10,22 +10,62 @@ namespace StagnationRiskAPI.Models
         [DisplayName("存货编码")]
         public string cInvCode { get; set; }
     }
+
+
+    /// <summary>
+    /// 调拨单冻结量请求模型
+    /// </summary>
+    public class TransVouchFrozenRequest
+    {
+        public string cCode { get; set; } = string.Empty;
+        /// <summary>
+        /// 账套号
+        /// </summary>
+        public string AccCode { get; set; }=string.Empty;
+
+        /// <summary>
+        /// 存货编码
+        /// </summary>
+        public string InvCode { get; set; } = string.Empty;
+
+        /// <summary>
+        /// 仓库编码
+        /// </summary>
+        public string cowhcode { get; set; } = string.Empty;
+
+        public string ciwhcode { get; set; } = string.Empty;
+        /// <summary>
+        /// 数量
+        /// </summary>
+        public decimal Quantity { get; set; }
+
+        /// <summary>
+        /// 旧数量（仅修改时使用）
+        /// </summary>
+        public decimal OldQuantity { get; set; }
+
+        /// <summary>
+        /// 操作类型 A=新增 M=修改 D=删除
+        /// </summary>
+        public string OperateType { get; set; } = string.Empty;
+    }
+
     public record DeptWarehousePermissionDto
     {
-        public string AccCode { get; init; }      // 账套号（必填）
-        public string DeptCode { get; init; }     // 部门编码（必填）
+        public string AccCode { get; init; } = string.Empty;  // 账套号（必填）
+        public string DeptCode { get; init; } = string.Empty;  // 部门编码（必填）
         public List<string> WarehouseCodes { get; init; } = new();
         public string? Remark { get; init; }
         public string? UpdatedBy { get; init; }
     }
     public class SaveAccConfigM
     {
-        public string AccCode { get; set; }
+        public string AccCode { get; set; } = string.Empty;
         public int stagnant_day { get; set; }
     }
     public class InvtoryStagnantM
     {
-        public string InvCode { get; set; }
+        public string InvCode { get; set; } = string.Empty;
         /// <summary>
         /// 冻结数量
         /// </summary>
@@ -38,19 +78,19 @@ namespace StagnationRiskAPI.Models
 
     public class MaterialFreezeReleaseMainDto
     {
-        public string AccCode { get; set; }
-        public string WarehouseCode { get; set; }
-        public string WarehouseName { get; set; }
+        public string AccCode { get; set; } = string.Empty;
+        public string WarehouseCode { get; set; } = string.Empty;
+        public string WarehouseName { get; set; } = string.Empty;
 
-        public List<MaterialItemDto> MaterialList { get; set; }
+        public List<MaterialItemDto> MaterialList { get; set; } 
     }
 
     public class MaterialItemDto
     {
         public int XTFrozenQty { get; set; }
-        public string MaterialCode { get; set; }
-        public string MaterialName { get; set; }
-        public string Spec { get; set; }
+        public string MaterialCode { get; set; } = string.Empty;
+        public string MaterialName { get; set; } = string.Empty;
+        public string Spec { get; set; } = string.Empty;
         public int FreezeNum { get; set; }
         public int ReleaseNum { get; set; }
     }
@@ -60,12 +100,12 @@ namespace StagnationRiskAPI.Models
     public class MaterialFreezeReleaseQueryDto
     {
         public int XTFrozenQty { get; set; }
-        public string MaterialName { get; set; }
-        public string Spec { get; set; }
-        public string AccCode { get; set; }
-        public string WarehouseCode { get; set; }
+        public string MaterialName { get; set; } = string.Empty;
+        public string Spec { get; set; } = string.Empty;
+        public string AccCode { get; set; } = string.Empty;
+        public string WarehouseCode { get; set; } = string.Empty;
         public int STRK_AccWarehouseID { get; set; }
-        public string MaterialCode { get; set; }
+        public string MaterialCode { get; set; } = string.Empty;
         public int FreezeNum { get; set; }
         public int ReleaseNum { get; set; }
     }
@@ -82,43 +122,43 @@ namespace StagnationRiskAPI.Models
         /// 仓库编码
         /// </summary>
         [JsonProperty("仓库编码")]
-        public string 仓库编码 { get; set; }
+        public string 仓库编码 { get; set; } = string.Empty;
 
         /// <summary>
         /// 仓库名称
         /// </summary>
         [JsonProperty("仓库名称")]
-        public string 仓库名称 { get; set; }
+        public string 仓库名称 { get; set; } = string.Empty;
 
         /// <summary>
         /// 物料编码
         /// </summary>
         [JsonProperty("物料编码")]
-        public string 物料编码 { get; set; }
+        public string 物料编码 { get; set; } = string.Empty;
 
         /// <summary>
         /// 物料名称
         /// </summary>
         [JsonProperty("物料名称")]
-        public string 物料名称 { get; set; }
+        public string 物料名称 { get; set; } = string.Empty;
 
         /// <summary>
         /// 规格型号
         /// </summary>
         [JsonProperty("规格")]
-        public string 规格 { get; set; }
+        public string 规格 { get; set; } = string.Empty;
 
         /// <summary>
         /// 冻结数量
         /// </summary>
         [JsonProperty("冻结数量")]
-        public string 冻结数量 { get; set; }
+        public string 冻结数量 { get; set; } = string.Empty;
 
         /// <summary>
         /// 释放数量
         /// </summary>
         [JsonProperty("释放数量")]
-        public string 释放数量 { get; set; }
+        public string 释放数量 { get; set; } = string.Empty;
     }
 
     /// <summary>
@@ -163,14 +203,14 @@ namespace StagnationRiskAPI.Models
         public int XTFreezeNum { get; set; }
         public int FreezeNum { get; set; }
         public int ReleaseNum { get; set; }
-        public string MaterialCode { get; set; }
-        public string AccCode { get; set; }
-        public string WarehouseCode { get; set; }
+        public string MaterialCode { get; set; } = string.Empty;
+        public string AccCode { get; set; } = string.Empty;
+        public string WarehouseCode { get; set; } = string.Empty;
     }
     public class AddAccWarehouse
     {
-        public string AccCode { get; set; }
-        public string WarehouseCode { get; set; }
+        public string AccCode { get; set; } = string.Empty;
+        public string WarehouseCode { get; set; } = string.Empty;
     }
 
 
@@ -178,8 +218,8 @@ namespace StagnationRiskAPI.Models
     public class UpdateMaterialDto
     {
         public string AccCode { get; set; }
-        public string WarehouseCode { get; set; }
-        public string MaterialCode { get; set; }
+        public string WarehouseCode { get; set; } = string.Empty;
+        public string MaterialCode { get; set; } = string.Empty;
         public int XTFreezeNum { get; set; }
         public int FreezeNum { get; set; }
         public int ReleaseNum { get; set; }
@@ -188,17 +228,17 @@ namespace StagnationRiskAPI.Models
     // 新增：物料删除DTO
     public class DeleteMaterialDto
     {
-        public string AccCode { get; set; }
-        public string WarehouseCode { get; set; }
-        public string MaterialCode { get; set; }
+        public string AccCode { get; set; } = string.Empty;
+        public string WarehouseCode { get; set; } = string.Empty;
+        public string MaterialCode { get; set; } = string.Empty;
     }
 
     // 物料新增 DTO（含冻结/释放数量）
     public class CreateMaterialDto
     {
-        public string AccCode { get; set; }
-        public string WarehouseCode { get; set; }
-        public string MaterialCode { get; set; }
+        public string AccCode { get; set; } = string.Empty;
+        public string WarehouseCode { get; set; } = string.Empty;
+        public string MaterialCode { get; set; } = string.Empty;
         public int XTFreezeNum { get; set; }
         public int FreezeNum { get; set; }
         public int ReleaseNum { get; set; }

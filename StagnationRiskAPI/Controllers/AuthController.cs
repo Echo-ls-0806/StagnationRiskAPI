@@ -54,6 +54,7 @@ namespace StagnationRiskAPI.Controllers
                        FROM {dbName}..hr_hi_person
                        WHERE cPsn_Num = @cUser_Id",
                     new { request.cUser_Id });
+
                 if (person == null)
                 {
                     // 2) 人员信息（账套库）
